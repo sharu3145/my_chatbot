@@ -75,8 +75,8 @@ if query:
 
     # ---- RETRIEVE CONTEXT ----
     q_embedding = embedder.encode([query])
-        distances, indices = tree.query(q_embedding, k=2)
-context = "\n".join([chunks[i] for i in indices[0]])
+    distances, indices = tree.query(q_embedding, k=2)
+    context = "\n".join([chunks[i] for i in indices[0]])
 
 
     # ---- PROMPT (THIS WAS THE MISSING PART) ----
