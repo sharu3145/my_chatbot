@@ -3,11 +3,12 @@ venv/
 __pycache__/
 *.pyc
 streamlit
-faiss-cpu==1.7.4
 requests
 sentence-transformers
 pypdf
 openai
 python-dotenv
 torch
+scipy
+
 
