@@ -3,7 +3,7 @@ venv/
 __pycache__/
 *.pyc
 streamlit
-faiss-cpu
+faiss-cpu==1.7.4
 PyPDF2
 langchain
 openai
