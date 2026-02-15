@@ -1,15 +1,14 @@
+# rag_pdf_ui.py
 import streamlit as st
-from scipy.spatial import cKDTree
-import numpy as np
-
 import requests
 from sentence_transformers import SentenceTransformer
 from pypdf import PdfReader
+from scipy.spatial import cKDTree
+import numpy as np
 
 # ================= CONFIG =================
 PDF_PATH = "data/CPR_Handbook.pdf"
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "phi3:mini"   # faster model
+HF_API_URL = "https://api-inference.huggingface.co/models/declare-lab/flan-alpaca-gpt4"
 
 # ================= UI =================
 st.set_page_config(page_title="📄 CPR Handbook Chatbot", layout="wide")
@@ -53,11 +52,10 @@ chunks = chunk_text(pdf_text)
 @st.cache_resource
 def build_index(chunks):
     embeddings = embedder.encode(chunks)
-    tree = cKDTree(embeddings)  # Use SciPy KD-tree instead of FAISS
+    tree = cKDTree(embeddings)
     return embeddings, tree
 
 embeddings, tree = build_index(chunks)
-
 
 # ================= CHAT MEMORY =================
 if "messages" not in st.session_state:
@@ -78,8 +76,7 @@ if query:
     distances, indices = tree.query(q_embedding, k=2)
     context = "\n".join([chunks[i] for i in indices[0]])
 
-
-    # ---- PROMPT (THIS WAS THE MISSING PART) ----
+    # ---- PROMPT ----
     prompt = f"""
 You are a CPR assistant.
 Answer ONLY using the context below.
@@ -94,24 +91,15 @@ Question:
 Answer:
 """
 
-    # ---- OLLAMA CALL ----
+    # ---- HUGGING FACE API CALL ----
+    headers = {"Authorization": f"Bearer {st.secrets['HF_API_KEY']}"}
     with st.spinner("Thinking..."):
         try:
-            response = requests.post(
-                OLLAMA_URL,
-                json={
-                    
-                    "model": MODEL_NAME,
-                    "prompt": prompt,
-                    "stream": False
-                },
-                timeout=180
-            )
+            response = requests.post(HF_API_URL, headers=headers, json={"inputs": prompt})
             response.raise_for_status()
-            answer = response.json().get("response", "No response from model")
-
+            answer = response.json()[0]["generated_text"]
         except Exception as e:
-            answer = f"⚠️ Ollama error: {e}"
+            answer = f"⚠️ Hugging Face API error: {e}"
 
     st.chat_message("assistant").write(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
