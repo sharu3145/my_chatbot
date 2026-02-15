@@ -1,5 +1,7 @@
 import streamlit as st
-import faiss
+from scipy.spatial import cKDTree
+import numpy as np
+
 import requests
 from sentence_transformers import SentenceTransformer
 from pypdf import PdfReader
@@ -51,12 +53,11 @@ chunks = chunk_text(pdf_text)
 @st.cache_resource
 def build_index(chunks):
     embeddings = embedder.encode(chunks)
-    dim = embeddings.shape[1]
-    index = faiss.IndexFlatL2(dim)
-    index.add(embeddings)
-    return index
+    tree = cKDTree(embeddings)  # Use SciPy KD-tree instead of FAISS
+    return embeddings, tree
 
-index = build_index(chunks)
+embeddings, tree = build_index(chunks)
+
 
 # ================= CHAT MEMORY =================
 if "messages" not in st.session_state:
@@ -74,8 +75,9 @@ if query:
 
     # ---- RETRIEVE CONTEXT ----
     q_embedding = embedder.encode([query])
-    _, results = index.search(q_embedding, k=2)
-    context = "\n".join([chunks[i] for i in results[0]])
+        distances, indices = tree.query(q_embedding, k=2)
+context = "\n".join([chunks[i] for i in indices[0]])
+
 
     # ---- PROMPT (THIS WAS THE MISSING PART) ----
     prompt = f"""
