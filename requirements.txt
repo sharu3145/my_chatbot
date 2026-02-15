@@ -1,10 +1,9 @@
-openai
-python-dotenv
 streamlit
 requests
 sentence-transformers
 pypdf
-openai
-python-dotenv
 torch
 scipy
+numpy
+python-dotenv
+openai

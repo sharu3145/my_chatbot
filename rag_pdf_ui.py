@@ -1,14 +1,16 @@
 # rag_pdf_ui.py
 import streamlit as st
-import requests
 from sentence_transformers import SentenceTransformer
 from pypdf import PdfReader
 from scipy.spatial import cKDTree
 import numpy as np
+import requests
+import os
 
 # ================= CONFIG =================
 PDF_PATH = "data/CPR_Handbook.pdf"
-HF_API_URL = "https://api-inference.huggingface.co/models/declare-lab/flan-alpaca-gpt4"
+HF_MODEL = "bigscience/bloom-560m"  # Hosted model on HF
+HF_API_URL = f"https://api-inference.huggingface.co/models/{HF_MODEL}"
 
 # ================= UI =================
 st.set_page_config(page_title="📄 CPR Handbook Chatbot", layout="wide")
@@ -95,9 +97,14 @@ Answer:
     headers = {"Authorization": f"Bearer {st.secrets['HF_API_KEY']}"}
     with st.spinner("Thinking..."):
         try:
-            response = requests.post(HF_API_URL, headers=headers, json={"inputs": prompt})
+            response = requests.post(
+                HF_API_URL,
+                headers=headers,
+                json={"inputs": prompt},
+                timeout=180
+            )
             response.raise_for_status()
-            answer = response.json()[0]["generated_text"]
+            answer = response.json()[0].get("generated_text", "No response from model")
         except Exception as e:
             answer = f"⚠️ Hugging Face API error: {e}"
 
